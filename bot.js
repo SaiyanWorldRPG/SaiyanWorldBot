@@ -1,5 +1,5 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits } = require("discord.js");
+const { Client, GatewayIntentBits, PermissionsBitField } = require("discord.js");
 const axios = require("axios");
 const fs = require("fs");
 
@@ -29,6 +29,16 @@ function onReady() {
 client.once("clientReady", onReady);
 client.once("ready", onReady);
 
+function canUseGiveCommand(message) {
+  if (!message.guild || !message.member || !message.member.permissions) {
+    return false;
+  }
+  return message.member.permissions.has([
+    PermissionsBitField.Flags.Administrator,
+    PermissionsBitField.Flags.ManageGuild
+  ]);
+}
+
 // ===============================
 // EVENTO PRINCIPAL DE COMANDOS
 // ===============================
@@ -48,6 +58,12 @@ client.on("messageCreate", async (message) => {
   // COMANDO !give (recompensas)
   // ===============================
   if (content.startsWith("!give")) {
+    if (!canUseGiveCommand(message)) {
+      return message.reply(
+        "Você não tem permissão para usar este comando. É necessário ter permissão de **Administrador** ou **Gerenciar Servidor**."
+      );
+    }
+
     const args = content.split(/\s+/);
 
     if (args.length < 5) {
@@ -130,7 +146,7 @@ client.on("messageCreate", async (message) => {
         const name = p.player_name || "Jogador";
         const id = p.player_id || "-";
         const score = Number(p.score || 0);
-        text += `**${i + 1}.** ${name} (`${id}`) — **${score}** pontos\n`;
+        text += `**${i + 1}.** ${name} (\`${id}\`) — **${score}** pontos\n`;
       });
 
       return message.reply(text);
